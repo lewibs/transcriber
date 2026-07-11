@@ -288,14 +288,9 @@ export class SortformerDiarizer {
 		ortModule?: typeof OrtTypes
 	): Promise<SortformerDiarizer> {
 		const ort = ortModule ?? (await import("onnxruntime-web"));
-		if (ort.env?.wasm) {
-			if (!ort.env.wasm.wasmPaths) {
-				const ver = ort.env.versions?.web || "1.24.1";
-				ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ver}/dist/`;
-			}
-			// Obsidian is not crossOriginIsolated: multithreaded WASM hangs
-			ort.env.wasm.numThreads = 1;
-			ort.env.wasm.proxy = false;
+		if (!ortModule) {
+			const { configureOrt } = await import("./ortEnv");
+			await configureOrt();
 		}
 		const session = await ort.InferenceSession.create(modelBytes, {
 			executionProviders: ortModule ? ["cpu"] : ["wasm"],

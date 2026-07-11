@@ -4,6 +4,7 @@ import {
 	SortformerDiarizer,
 	SpeakerSegment,
 } from "./SortformerDiarizer";
+import { configureOrt } from "./ortEnv";
 
 export type StatusCallback = (message: string) => void;
 export type PartialCallback = (partialText: string) => void;
@@ -207,14 +208,9 @@ export class ParakeetTranscriber {
 			);
 		};
 
-		// Multithreaded WASM needs crossOriginIsolated (COOP/COEP headers) to
-		// share memory with worker threads. Obsidian's renderer exposes
-		// SharedArrayBuffer without isolation, which makes ONNX Runtime's
-		// thread pool hang forever on startup — force a single thread there.
-		const cpuThreads =
-			typeof crossOriginIsolated !== "undefined" && crossOriginIsolated
-				? undefined
-				: 1;
+		// Configure ORT for this environment (thread count, patched worker
+		// glue) before parakeet.js initializes its own session.
+		const cpuThreads = await configureOrt();
 
 		try {
 			onStatus?.(
@@ -222,8 +218,9 @@ export class ParakeetTranscriber {
 			);
 			const model = await fromHub(localModel, {
 				backend: localBackend,
-				// WebGPU requires a non-int8 encoder; WASM runs best fully int8
-				encoderQuant: localBackend === "wasm" ? "int8" : "fp32",
+				// WebGPU cannot run the int8 encoder; fp16 halves the download
+				// vs fp32 and Iris Xe supports it. WASM runs best fully int8.
+				encoderQuant: localBackend === "wasm" ? "int8" : "fp16",
 				decoderQuant: "int8",
 				cpuThreads,
 				progress,
