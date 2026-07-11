@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS: TranscriberSettings = {
 	audioFolder: "",
 	notesFolder: "",
 	localModel: "parakeet-tdt-0.6b-v3",
-	localBackend: "wasm",
+	localBackend: "webgpu",
 	deleteOldFile: false,
 	speakerLabels: true,
 };

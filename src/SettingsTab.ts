@@ -40,12 +40,12 @@ export class SettingsTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName("Backend")
 			.setDesc(
-				"CPU (WASM) works everywhere. GPU (WebGPU) is faster but needs a capable GPU; falls back to CPU on failure."
+				"GPU (default) uses your graphics card when one is available and silently falls back to CPU when not. Set CPU to never attempt the GPU."
 			)
 			.addDropdown((dropdown) =>
 				dropdown
-					.addOption("wasm", "CPU (WASM)")
-					.addOption("webgpu", "GPU (WebGPU)")
+					.addOption("webgpu", "GPU if available (WebGPU)")
+					.addOption("wasm", "CPU only (WASM)")
 					.setValue(this.plugin.settings.localBackend)
 					.onChange(async (value) => {
 						this.plugin.settings.localBackend =

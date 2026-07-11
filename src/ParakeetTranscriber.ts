@@ -208,19 +208,41 @@ export class ParakeetTranscriber {
 			);
 		};
 
-		// Configure ORT for this environment (thread count, patched worker
-		// glue) before parakeet.js initializes its own session.
+		// Configure ORT for this environment before parakeet.js initializes
+		// its own session.
 		const cpuThreads = await configureOrt();
+
+		// GPU is the default, but only attempt it when a WebGPU adapter is
+		// actually present — otherwise go straight to CPU without errors or
+		// a pointless multi-GB encoder download.
+		let backend = localBackend;
+		if (backend === "webgpu") {
+			const gpu = (
+				navigator as Navigator & {
+					gpu?: { requestAdapter(): Promise<unknown> };
+				}
+			).gpu;
+			const adapter = gpu
+				? await gpu.requestAdapter().catch(() => null)
+				: null;
+			if (!adapter) {
+				console.log(
+					"[Transcriber] no WebGPU adapter — using CPU (WASM)"
+				);
+				onStatus?.("No GPU available — using CPU.");
+				backend = "wasm";
+			}
+		}
 
 		try {
 			onStatus?.(
-				`Loading ${localModel} (${localBackend}) — checking local cache…`
+				`Loading ${localModel} (${backend}) — checking local cache…`
 			);
 			const model = await fromHub(localModel, {
-				backend: localBackend,
+				backend,
 				// WebGPU cannot run the int8 encoder; fp16 halves the download
-				// vs fp32 and Iris Xe supports it. WASM runs best fully int8.
-				encoderQuant: localBackend === "wasm" ? "int8" : "fp16",
+				// vs fp32. WASM runs best fully int8.
+				encoderQuant: backend === "wasm" ? "int8" : "fp16",
 				decoderQuant: "int8",
 				cpuThreads,
 				progress,
@@ -229,7 +251,7 @@ export class ParakeetTranscriber {
 			onStatus?.("Model loaded.");
 			return model;
 		} catch (err) {
-			if (localBackend !== "wasm") {
+			if (backend !== "wasm") {
 				console.error(
 					"Parakeet WebGPU load failed, falling back to WASM:",
 					err
