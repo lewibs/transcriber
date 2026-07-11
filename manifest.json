@@ -1,11 +1,10 @@
 {
-  "id": "whisper",
-  "name": "Whisper",
-  "version": "1.5.5",
-  "minAppVersion": "0.15.0",
-  "description": "Speech-to-text in Obsidian using OpenAI Whisper",
-  "author": "Nik Danilov",
-  "authorUrl": "https://nikdanilov.com",
-  "fundingUrl": "patreon.com/nikdanilov",
+  "id": "transcriber",
+  "name": "Transcriber",
+  "version": "2.0.0",
+  "minAppVersion": "1.0.0",
+  "description": "Transcribe audio files into speaker-labeled notes, fully on-device with NVIDIA Parakeet and Sortformer — no API, no cost, audio never leaves your machine",
+  "author": "Lewbs",
+  "authorUrl": "https://github.com/lewibs",
   "isDesktopOnly": false
 }

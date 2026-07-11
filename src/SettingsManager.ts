@@ -1,29 +1,21 @@
 import { Plugin } from "obsidian";
 
-export interface WhisperSettings {
-	apiKey: string;
-	apiUrl: string;
-	model: string;
-	prompt: string;
-	language: string;
-	saveAudioFile: boolean;
-	saveAudioFilePath: string;
-	debugMode: boolean;
-	createNewFileAfterRecording: boolean;
-	createNewFileAfterRecordingPath: string;
+export interface TranscriberSettings {
+	audioFolder: string;
+	notesFolder: string;
+	localModel: string;
+	localBackend: "wasm" | "webgpu";
+	deleteOldFile: boolean;
+	speakerLabels: boolean;
 }
 
-export const DEFAULT_SETTINGS: WhisperSettings = {
-	apiKey: "",
-	apiUrl: "https://api.openai.com/v1/audio/transcriptions",
-	model: "whisper-1",
-	prompt: "",
-	language: "en",
-	saveAudioFile: true,
-	saveAudioFilePath: "",
-	debugMode: false,
-	createNewFileAfterRecording: true,
-	createNewFileAfterRecordingPath: "",
+export const DEFAULT_SETTINGS: TranscriberSettings = {
+	audioFolder: "",
+	notesFolder: "",
+	localModel: "parakeet-tdt-0.6b-v3",
+	localBackend: "wasm",
+	deleteOldFile: false,
+	speakerLabels: true,
 };
 
 export class SettingsManager {
@@ -33,7 +25,7 @@ export class SettingsManager {
 		this.plugin = plugin;
 	}
 
-	async loadSettings(): Promise<WhisperSettings> {
+	async loadSettings(): Promise<TranscriberSettings> {
 		return Object.assign(
 			{},
 			DEFAULT_SETTINGS,
@@ -41,7 +33,7 @@ export class SettingsManager {
 		);
 	}
 
-	async saveSettings(settings: WhisperSettings): Promise<void> {
+	async saveSettings(settings: TranscriberSettings): Promise<void> {
 		await this.plugin.saveData(settings);
 	}
 }

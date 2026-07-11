@@ -1,83 +1,42 @@
-# Speech-to-text in Obsidian using OpenAI Whisper 🗣️📝
+# Transcriber 🎙️📝
 
-Obsidian Whisper is a plugin that effortlessly turns your speech into written notes. Just speak your mind, and let [Whisper](https://openai.com/research/whisper) from OpenAI do the rest!
+Turn audio recordings into speaker-labeled notes in Obsidian — **fully on-device**. No API keys, no subscription, no audio leaving your machine.
 
-## 🚀 Getting Started
+Pick an audio file, and Transcriber:
 
-1. This plugin can be installed from "Community Plugins" inside Obsidian.
-2. For this plugin to work, you will need to provide your OpenAI API key. See the Settings section of this README file for more information.
+1. **Imports it into your vault** (converting to MP3 if Obsidian can't play the original format, e.g. `.aac`/`.m4a`)
+2. **Creates a note** with the audio embedded at the top so you can listen back
+3. **Transcribes it locally** with [NVIDIA Parakeet TDT 0.6B](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) — the model at the top of the open ASR leaderboards — showing live progress and partial text in the note as it works
+4. **Detects who is speaking** (up to 4 speakers) with [NVIDIA Sortformer](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2) and formats the transcript as `Speaker 1 / Speaker 2` turns
 
-## 🎯 How to Use
+## Usage
 
-### Access Recording Controls
+Click the **file-audio ribbon icon** (or run the "Transcribe audio file" command), select an audio file, name the note, hit **Transcribe**. The note shows a live status callout (model download, transcription progress, speaker detection) and fills in the transcript as it goes.
 
-Click on the ribbon button to open the recording controls interface.
+First use downloads the models from Hugging Face (~650 MB for transcription, ~470 MB for speaker detection). They're cached locally and never downloaded again.
 
-### Record Audio
+## Settings
 
-Use the "Start" button to begin recording. You can pause and resume the recording using the "Pause/Resume" button. Click the "Stop" button once you're done. After stopping the recording, the plugin will automatically transcribe the audio and create a new note with the transcribed content and linked audio file in the specified folder.
+- **Model** — Parakeet v3 (multilingual, 25 languages) or v2 (English-only)
+- **Backend** — CPU (WASM, works everywhere) or GPU (WebGPU, faster where supported; falls back to CPU)
+- **Speaker labels** — toggle speaker detection (roughly doubles processing time)
+- **Delete old file** — delete the original file after importing it into the vault
+- **Audio folder / Notes folder** — where imported audio and transcript notes go
 
-> You can quickly start or stop recording using the `Alt + Q` shortcut.
+## How it works
 
-### Upload Existing Audio File
+Everything runs inside Obsidian via [ONNX Runtime Web](https://onnxruntime.ai/) (WASM). Transcription uses [parakeet.js](https://github.com/ysdede/parakeet.js); speaker diarization is a TypeScript port of the streaming Sortformer pipeline from [parakeet-rs](https://github.com/altunenes/parakeet-rs), including NVIDIA's official post-processing. Word-level timestamps from the ASR are merged with speaker segments to produce the labeled transcript.
 
-You can also transcribe an existing audio file:
+## Notes & limitations
 
--   Open the command palette with `Ctrl/Cmd + P`.
--   Search for "Upload Audio File" and select it.
--   A file dialog will appear. Choose the audio file you want to transcribe.
--   The plugin will transcribe the selected file and create a new note with the content and linked audio file in the specified folder.
+- Speaker detection supports up to 4 speakers (model limit)
+- Processing is roughly 0.4× realtime on CPU — a 30-minute recording takes ~12 minutes to transcribe, plus about the same again for speaker detection
+- Audio format conversion and "delete old file" require desktop (ffmpeg on PATH for conversion)
+- On mobile the plugin loads, but running 600 MB+ models in a webview is at your own risk
 
-### Command Palette for Quick Actions
+## Credits
 
-Both "Start/Stop recording" and "Upload Audio File" actions can also be accessed quickly through the command palette.
-
-> For further explanation of using this plugin, check out the article ["Speech-to-text in Obsidian using OpenAI Whisper Service"](https://tfthacker.medium.com/speech-to-text-in-obsidian-using-openai-whisper-service-7b2843bf8d64) by [TfT Hacker](https://twitter.com/tfthacker)
-
-## ⚙️ Settings
-
--   API Key: Input your OpenAI API key to unlock the advanced transcription capabilities of the Whisper API. You can obtain a key from OpenAI at this [link](https://platform.openai.com/overview). If you are not familiar with the concept of an API key, you can learn more about this at this [link](https://tfthacker.medium.com/how-to-get-your-own-api-key-for-using-openai-chatgpt-in-obsidian-41b7dd71f8d3).
-
--   API URL: Specify the endpoint that will be used to make requests to the Whisper API. This should not be changed unless you have a specific reason to use a different endpoint.
-
--   Model: Choose the machine learning model to use for generating text transcriptions. This should not be changed unless you have a specific reason to use a different model.
-
--   Language: Specify the language of the message being whispered. For a list of languages and codes, consult this [link](https://github.com/openai/whisper/blob/main/whisper/tokenizer.py).
-
--   Save recording: Toggle this option to save the audio file after sending it to the Whisper API. When enabled, you can specify the path in the vault where the audio files should be saved.
-
--   Recordings folder: Specify the path in the vault where to save the audio files. Example: `folder/audio`. This option is only available if "Save recording" is enabled.
-
--   Save transcription: Toggle this option to create a new file for each recording, or leave it off to add transcriptions at your cursor. When enabled, you can specify the path in the vault where the transcriptions should be saved.
-
--   Transcriptions folder: Specify the path in the vault where to save the transcription files. Example: `folder/note`. This option is only available if "Save transcription" is enabled.
-
-## 🤝 Contributing
-
-We welcome and appreciate contributions, issue reports, and feature requests from the community! Feel free to visit the [Issues](https://github.com/nikdanilov/whisper-obsidian-plugin/issues) page to share your thoughts and suggestions.
-
-## 💬 Whisper API
-
--   For additional information, including limitations and pricing related to using the Whisper API, check out the [OpenAI Whisper FAQ](https://help.openai.com/en/articles/7031512-whisper-api-faq)
--   For a high-level overview of the Whisper API, check out this information from [OpenAI](https://openai.com/research/whisper)
-
-## ⚒️ Manual Installation
-
-If you want to install this plugin manually, use the following steps:
-
-1. Download `manifest.json`, `main.js`, `styles.css` from the [GitHub repository](https://github.com/nikdanilov/whisper-obsidian-plugin/releases) into the `plugins/whisper` folder within your Obsidian vault.
-2. Click on `Reload plugins` button inside `Settings > Community plugins`.
-3. Locate the "Whisper" plugin and enable it.
-4. In the plugin settings include your OpenAI API key.
-
-## 🤩 Say Thank You
-
-Are you finding value in this plugin? Great! You can fuel my coding sessions and share your appreciation by buying me a coffee [here](https://ko-fi.com/nikdanilov).
-
-Help others discover the magic of the Obsidian Whisper Plugin! I'd be thrilled if you could share your experiences on Twitter, Reddit, or your preferred social media platform!
-
-You can find me on Twitter [@nikdanilov\_](https://twitter.com/nikdanilov_).
-
-[<img style="float:left" src="https://user-images.githubusercontent.com/14358394/115450238-f39e8100-a21b-11eb-89d0-fa4b82cdbce8.png" width="200">](https://ko-fi.com/nikdanilov)
-
----
+- Started from [nikdanilov/whisper-obsidian-plugin](https://github.com/nikdanilov/whisper-obsidian-plugin) (MIT), since fully rewritten — the OpenAI Whisper API integration was replaced with the local pipeline
+- [parakeet.js](https://github.com/ysdede/parakeet.js) by ysdede (MIT)
+- [parakeet-rs](https://github.com/altunenes/parakeet-rs) by altunenes (MIT) — reference for the Sortformer port
+- Models by NVIDIA (CC-BY-4.0), ONNX exports by [istupakov](https://huggingface.co/istupakov), [ysdede](https://huggingface.co/ysdede), and [altunenes](https://huggingface.co/altunenes)
